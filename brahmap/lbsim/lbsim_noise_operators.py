@@ -119,6 +119,9 @@ class LBSim_InvNoiseCovLO_Circulant(BlockDiagInvNoiseCovLO):
     input_type : Literal["covariance", "power_spectrum"], optional
         Specifies whether the `input` is a covariance array or a power
         spectrum array, by default `"power_spectrum"`
+    extra_samples : int, optional
+        The number of extra samples to be added to the opeator. Needed for 
+        inpainting with STITCH, by default 0.
     dtype : DTypeFloat, optional
         The data type of the operator, by default `np.float64`
     """
@@ -128,6 +131,7 @@ class LBSim_InvNoiseCovLO_Circulant(BlockDiagInvNoiseCovLO):
         obs: lbs.Observation | List[lbs.Observation],
         input: dict | npt.ArrayLike,
         input_type: Literal["covariance", "power_spectrum"] = "power_spectrum",
+        extra_samples: int = 0,
         dtype: DTypeFloat = np.float64,
     ) -> None:
         if isinstance(obs, lbs.Observation):
@@ -142,6 +146,7 @@ class LBSim_InvNoiseCovLO_Circulant(BlockDiagInvNoiseCovLO):
             block_input = []
 
             for obs in obs_list:
+                obs.n_samples += extra_samples
                 # if input is a dict
                 for det_idx in range(obs.n_detectors):
                     block_size.append(obs.n_samples)
@@ -158,7 +163,8 @@ class LBSim_InvNoiseCovLO_Circulant(BlockDiagInvNoiseCovLO):
         elif isinstance(input, (np.ndarray, list)):
             block_input_dict: dict = {}
 
-            for obs in obs_list:
+            for obs in obs_list: 
+                obs.n_samples += extra_samples
                 for det_idx in range(obs.n_detectors):
                     # if input is an array or a list, it will be taken as same for all
                     # the detectors available in the observation
@@ -187,6 +193,9 @@ class LBSim_InvNoiseCovLO_Circulant(BlockDiagInvNoiseCovLO):
             input_type=input_type,
             dtype=dtype,
         )
+
+        for obs in obs_list:
+            obs.n_samples -= extra_samples
 
     def __resize_input(
         self, new_size, input, input_type, dtype
