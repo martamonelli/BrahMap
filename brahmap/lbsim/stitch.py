@@ -1,3 +1,5 @@
+# copied from https://github.com/martamonelli/STITCH/tree/15fa8788cff869b7a458c99ec557e90655fb9350
+
 import numpy as np
 
 from scipy.sparse.linalg import cg, LinearOperator
