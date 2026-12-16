@@ -6,7 +6,6 @@ from setuptools._distutils.ccompiler import new_compiler
 import mpi4py
 import nanobind
 import threading
-from typing import Any, Iterator
 import tempfile
 import shutil
 from pathlib import Path
@@ -79,7 +78,7 @@ tmp_chdir_lock = threading.Lock()
 
 
 @contextlib.contextmanager
-def tmp_chdir() -> Iterator[str]:
+def tmp_chdir():
     "Prepare and enter a temporary directory, cleanup when done"
     # Threadsafe
     with tmp_chdir_lock:
@@ -94,7 +93,7 @@ def tmp_chdir() -> Iterator[str]:
 
 
 # cf http://bugs.python.org/issue26689
-def check_flag(compiler: Any, flag: str) -> bool:
+def check_flag(compiler, flag: str):
     """
     Return the flag if a flag name is supported on the
     specified compiler, otherwise None (can be used as a boolean).
@@ -212,7 +211,10 @@ class brahmap_build_ext(build_ext):
             + linker_flags
             + LDFLAGS,
         )
-        self.compiler.set_executable("compiler_so_cxx", self.compiler.compiler_so)
+        try:
+            self.compiler.set_executable("compiler_so_cxx", self.compiler.compiler_so)
+        except (ValueError, KeyError, AttributeError):
+            pass
 
         # The following is meant for C compilation, but keeping it for the
         # sake of completeness
@@ -302,7 +304,7 @@ ext4 = Extension(
 ext5 = Extension(
     "brahmap.math.linalg_tools",
     sources=[
-        os.path.join("brahmap", "math", "linalg_tools.cpp"),
+        os.path.join("brahmap", "_extensions", "linalg_tools.cpp"),
     ],
     include_dirs=[
         nanobind.include_dir(),
@@ -315,7 +317,7 @@ ext5 = Extension(
 ext6 = Extension(
     "brahmap.math.unary_functions",
     sources=[
-        os.path.join("brahmap", "math", "unary_functions.cpp"),
+        os.path.join("brahmap", "_extensions", "unary_functions.cpp"),
     ],
     include_dirs=[
         nanobind.include_dir(),
@@ -325,11 +327,26 @@ ext6 = Extension(
     extra_link_args=linker_so_args,
 )
 
+ext7 = Extension(
+    "brahmap._extensions.compute_weights_shared",
+    sources=[
+        os.path.join("brahmap", "_extensions", "compute_weights_shared.cpp"),
+    ],
+    include_dirs=[
+        os.path.join("brahmap", "_extensions"),
+        nanobind.include_dir(),
+        _nb_tsl_include,
+        os.path.join(mpi4py.get_include()),
+    ],
+    define_macros=None,
+    extra_link_args=linker_so_args,
+)
+
 # updating the git hash
 update_git_hash()
 
 setup(
-    ext_modules=[ext1, ext2, ext3, ext4, ext5, ext6],
+    ext_modules=[ext1, ext2, ext3, ext4, ext5, ext6, ext7],
     cmdclass={"build_ext": brahmap_build_ext},
     # include_package_data=True,
 )

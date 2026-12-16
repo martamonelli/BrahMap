@@ -70,7 +70,10 @@ from .noise_ops import (
     InvNoiseCovLinearOperator,
     BaseBlockDiagNoiseCovLinearOperator,
     BaseBlockDiagInvNoiseCovLinearOperator,
+    DTypeNoiseCov,
 )
+
+from .pts import SolverType, BaseProcessTimeSamples
 
 __all__ = [
     # misc.py
@@ -102,4 +105,8 @@ __all__ = [
     "InvNoiseCovLinearOperator",
     "BaseBlockDiagNoiseCovLinearOperator",
     "BaseBlockDiagInvNoiseCovLinearOperator",
+    "DTypeNoiseCov",
+    # pts.py
+    "SolverType",
+    "BaseProcessTimeSamples",
 ]
