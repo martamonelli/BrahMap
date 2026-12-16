@@ -21,6 +21,8 @@ def _process_lbsim_observations(
     nside: int,
     observations: lbs.Observation | List[lbs.Observation],
     pointings: npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None = None,
+    inpainting_len: int | None = None,
+    trash_pix_per_chunk: int | None = None,
     hwp: lbs.HWP | None = None,
     output_coordinate_system: lbs.CoordinateSystem = lbs.CoordinateSystem.Galactic,
     dtype_float: DTypeFloat = np.float64,
