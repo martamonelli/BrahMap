@@ -15,6 +15,8 @@ from ..lbsim import (
     DTypeLBSNoiseCov,
 )
 
+from ..lbsim.stitch import inpainting_func
+
 from ..math import DTypeFloat
 
 
@@ -93,6 +95,9 @@ def LBSim_compute_GLS_maps(
     nside: int,
     observations: lbs.Observation | List[lbs.Observation],
     pointings: npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None = None,
+    inpainting_len: int | None = None,
+    samples_per_bin: int | None = None,
+    trash_pix_per_chunk: int | None = None,
     hwp: lbs.HWP | None = None,
     components: str | List[str] = "tod",
     pointings_flag: npt.NDArray[np.bool_] | None = None,
@@ -119,6 +124,13 @@ def LBSim_compute_GLS_maps(
     pointings : npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None, optional
         Array of detector pointing indices mapping time samples to observed sky pixels,
         by default `None`
+    inpainting_len : int | None = None, optional
+        The number of inpainted samples per chunk, by default `None`
+    samples_per_bin : int | None = None, optional
+        Number of samples per bin for the inpaining algorithm, by default `None`
+    trash_pix_per_chunk : int | None = None, optional
+        Number of trash pixels where to project the inpainted samples per chunk, by 
+        default `None`
     hwp : lbs.HWP | None, optional
         The Half-Wave Plate (HWP) angles or configuration, by default `None`
     components : str | List[str], optional
@@ -170,6 +182,8 @@ def LBSim_compute_GLS_maps(
             nside=nside,
             observations=observations,
             pointings=pointings,
+            inpainting_len=inpainting_len,
+            trash_pix_per_chunk=trash_pix_per_chunk,
             hwp=hwp,
             pointings_flag=pointings_flag,
             solver_type=LBSim_gls_parameters.solver_type,
@@ -184,6 +198,8 @@ def LBSim_compute_GLS_maps(
             nside=nside,
             observations=observations,
             pointings=pointings,
+            inpainting_len=inpainting_len,
+            trash_pix_per_chunk=trash_pix_per_chunk,
             hwp=hwp,
             pointings_flag=pointings_flag,
             solver_type=LBSim_gls_parameters.solver_type,
@@ -204,9 +220,48 @@ def LBSim_compute_GLS_maps(
             factor=1.0,
         )
 
-    time_ordered_data = np.concatenate(
-        [getattr(obs, components[0]) for obs in processed_samples.obs_list], axis=None
-    )
+    if inpainting_len is None:
+        time_ordered_data = np.concatenate(
+            [getattr(obs, components[0]) for obs in processed_samples.obs_list], axis=None
+        )
+    else:
+        # some preliminary checks on the inpainting parameters
+        assert all(x > 0 for x in [inpainting_len, trash_pix_per_chunk]), "all inpainting parameters must be positive"
+        if samples_per_bin is None:
+            samples_per_bin = 1
+
+        time_ordered_data = np.empty(processed_samples.nsamples)
+
+        end_idx = 0
+
+        for obs in observations:
+            fknees_mhz = obs.fknee_mhz
+            fmins_hz = obs.fmin_hz
+            alphas = obs.alpha
+            nets_ukrts = obs.net_ukrts
+            sampling_rate_hz = obs.sampling_rate_hz
+
+            for det_idx in range(obs.n_detectors):
+                tod_temp = obs.tod[det_idx]
+                nsamp_temp = len(tod_temp)
+
+                fknee_hz = fknees_mhz[det_idx]*1e-3
+                fmin_hz = fmins_hz[det_idx]
+                alpha = alphas[det_idx]
+                net_ukrts = nets_ukrts[det_idx]
+
+                start_idx = end_idx
+                end_idx += nsamp_temp
+                time_ordered_data[start_idx:end_idx] = tod_temp
+
+                start_idx = end_idx
+                end_idx += inpainting_len
+
+                x_sol = inpainting_func(tod_temp, inpainting_len, net_ukrts, fknee_hz, alpha, fmin_hz, sampling_rate_hz, samples_per_bin)
+
+                time_ordered_data[start_idx:end_idx] = x_sol
+
+                start_idx = end_idx
 
     gls_result = compute_GLS_maps_from_PTS(
         processed_samples=processed_samples,
