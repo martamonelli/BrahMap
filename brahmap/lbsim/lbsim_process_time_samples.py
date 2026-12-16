@@ -41,6 +41,8 @@ def _process_lbsim_observations(
     num_total_samples = 0
     for obs in obs_list:
         num_total_samples += obs.n_detectors * obs.n_samples
+        if inpainting_len is not None:
+            num_total_samples += obs.n_detectors * inpainting_len #adding inpainted samples
 
     pix_indices = np.empty(num_total_samples, dtype=int)
     pol_angles = np.empty(num_total_samples, dtype=dtype_float)
@@ -83,7 +85,28 @@ def _process_lbsim_observations(
                 nthreads=MPI_UTILS.nthreads_per_process,
             )
 
-            start_idx = end_idx
+            if trash_pix_per_chunk is None:
+                start_idx = end_idx
+            else:
+                samples_per_trash_pix = np.zeros(trash_pix_per_chunk, dtype=int)
+
+                mid_idx_left = (trash_pix_per_chunk - 1) // 2
+                samples_per_trash_pix[:mid_idx_left] = 3
+                samples_per_trash_pix[mid_idx_left] += inpainting_len // 2 - np.sum(samples_per_trash_pix[:mid_idx_left])
+
+                mid_idx_right = trash_pix_per_chunk // 2
+                samples_per_trash_pix[mid_idx_right+1:] = 3
+                samples_per_trash_pix[mid_idx_right] += (inpainting_len + 1) // 2 - np.sum(samples_per_trash_pix[mid_idx_right+1:])
+
+                for nsamp_temp in samples_per_trash_pix: 
+                    start_idx = end_idx
+                    end_idx += nsamp_temp
+
+                    # different than what Guillaume implemented in SANEPIC (psi is constant and the code doesn't solve for polarization)
+                    pol_angles[start_idx:end_idx] = np.arange(end_idx-start_idx)/(end_idx-start_idx)*np.pi
+                    pix_indices[start_idx:end_idx] = npix
+
+                    npix += 1
 
         del hwp_angle, curr_pointings_det
 
