@@ -132,6 +132,10 @@ class LBSimProcessTimeSamples(ProcessTimeSamples):
     pointings : npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None, optional
         Array of detector pointing indices mapping time samples to observed
         sky pixels, by default `None`
+    inpainting_len: int | None = None, optional
+        The number of inpainted samples to add to each observation, by default `None`
+    trash_pix_per_chunk: int | None = None, optional
+        The number of trash pixels where to project the inpainted samples, by default `None`
     hwp : lbs.HWP | None, optional
         The Half-Wave Plate (HWP) angles or configuration, by default `None`
     pointings_flag : npt.NDArray[np.bool_] | None, optional
@@ -162,6 +166,8 @@ class LBSimProcessTimeSamples(ProcessTimeSamples):
         nside: int,
         observations: lbs.Observation | List[lbs.Observation],
         pointings: npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None = None,
+        inpainting_len: int | None = None,
+        trash_pix_per_chunk: int | None = None,
         hwp: lbs.HWP | None = None,
         pointings_flag: npt.NDArray[np.bool_] | None = None,
         solver_type: SolverType = SolverType.IQU,
@@ -178,6 +184,8 @@ class LBSimProcessTimeSamples(ProcessTimeSamples):
             nside=nside,
             observations=observations,
             pointings=pointings,
+            inpainting_len=inpainting_len,
+            trash_pix_per_chunk=trash_pix_per_chunk,
             hwp=hwp,
             output_coordinate_system=output_coordinate_system,
             dtype_float=dtype_float,
@@ -247,6 +255,10 @@ class LBSimSharedMemProcessTimeSamples(SharedMemProcessTimeSamples):
     pointings : npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None, optional
         Array of detector pointing indices mapping time samples to observed
         sky pixels, by default `None`
+    inpainting_len: int | None = None, optional
+        The number of inpainted samples to add to each observation, by default `None`
+    trash_pix_per_chunk: int | None = None, optional
+        The number of trash pixels where to project the inpainted samples, by default `None`
     hwp : lbs.HWP | None, optional
         The Half-Wave Plate (HWP) angles or configuration, by default `None`
     pointings_flag : npt.NDArray[np.bool_] | None, optional
@@ -280,6 +292,8 @@ class LBSimSharedMemProcessTimeSamples(SharedMemProcessTimeSamples):
         nside: int,
         observations: lbs.Observation | List[lbs.Observation],
         pointings: npt.NDArray[np.number] | List[npt.NDArray[np.number]] | None = None,
+        inpainting_len: int | None = None,
+        trash_pix_per_chunk: int | None = None,
         hwp: lbs.HWP | None = None,
         pointings_flag: npt.NDArray[np.bool_] | None = None,
         solver_type: SolverType = SolverType.IQU,
@@ -297,6 +311,8 @@ class LBSimSharedMemProcessTimeSamples(SharedMemProcessTimeSamples):
             nside=nside,
             observations=observations,
             pointings=pointings,
+            inpainting_len=inpainting_len,
+            trash_pix_per_chunk=trash_pix_per_chunk,
             hwp=hwp,
             output_coordinate_system=output_coordinate_system,
             dtype_float=dtype_float,
